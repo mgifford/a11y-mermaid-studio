@@ -134,6 +134,7 @@ See [MERMAID_DIAGRAM_TYPES.md](./MERMAID_DIAGRAM_TYPES.md) for complete referenc
 ### Core Files
 - `index.html` — Semantic HTML structure
 - `app.js` — Application logic (ES modules)
+- `mermaid-theme.js` — Diagram colours for the light and dark themes
 - `styles.css` — Light/dark mode styling
 
 ### Test Suite

@@ -17,6 +17,13 @@
  */
 
 import { createModelSession, getModelState, sanitizeNarrativeHtml } from './browser-ai.js';
+import {
+  THEME_CSS,
+  THEME_VARIABLES,
+  buildDarkThemeSource,
+  lightenBlackOutlines,
+  prefixReferencedIds,
+} from './mermaid-theme.js';
 
 // Import xml-formatter for beautification
 let xmlFormatter = null;
@@ -166,6 +173,8 @@ async function loadMermaid() {
       window.mermaid.initialize({
         startOnLoad: false,
         theme: 'default',
+        themeVariables: THEME_VARIABLES.light,
+        themeCSS: THEME_CSS.light,
         securityLevel: 'loose',
         pie: {
           showData: true,
@@ -233,21 +242,6 @@ async function renderMermaidDiagram(mermaidSource) {
 }
 
 /**
- * Build a copy of the Mermaid source with the dark theme injected.
- * Strips any existing %%{init: ...}%% directive so ours takes effect.
- * Used only for rendering the dark-mode preview pane; the canonical
- * light-themed SVG is stored in STATE.currentSvg for export.
- *
- * Note: Only the first %%{init}%% directive (at the start of the source)
- * is stripped. Multiple directives are extremely rare in practice.
- */
-function buildDarkThemeSource(mermaidSource) {
-  // Remove an existing %%{init: ...}%% front-matter directive (multiline-safe)
-  const withoutInit = mermaidSource.replace(/^\s*%%\{init:[\s\S]*?\}%%\s*\n?/, '');
-  return `%%{init: {'theme': 'dark'}}%%\n${withoutInit}`;
-}
-
-/**
  * Render a dark-themed SVG for the dark preview pane.
  * Returns null (never an empty string) on failure so the caller can fall back
  * safely via the `|| sizedSvg` guard in validateAndRender.
@@ -261,7 +255,10 @@ async function renderDarkModeVersion(mermaidSource, metadata) {
     // Use a separate element ID so Mermaid's cleanup does not interfere with
     // the light-theme render that used 'mermaid-diagram'.
     const { svg } = await window.mermaid.render('mermaid-diagram-dark', darkSource);
-    const accessibleDarkSvg = applyAccessibilityTransformations(svg, metadata);
+    const accessibleDarkSvg = applyAccessibilityTransformations(
+      prefixReferencedIds(lightenBlackOutlines(svg), 'mermaid-diagram-dark'),
+      metadata,
+    );
     return ensureViewBox(accessibleDarkSvg) || null;
   } catch (e) {
     console.warn('[renderDarkModeVersion] Failed to render dark SVG, falling back to light:', e);
@@ -2473,7 +2470,10 @@ async function validateAndRender() {
     const metadata = ensured.metadata;
     if (ensured.added) {
       // Reflect auto-added annotations back into the textarea
-      if (sourceInput) sourceInput.value = mermaidSource;
+      // without moving the caret away from where the user is typing
+      const { selectionStart, selectionEnd } = sourceInput;
+      sourceInput.value = mermaidSource;
+      sourceInput.setSelectionRange(selectionStart, selectionEnd);
       showToast('Title and description added for accessibility.', 'info');
     }
 
@@ -2709,6 +2709,11 @@ function showToast(message, tone = 'info', timeout = 4000) {
     document.body.appendChild(container);
   }
 
+  // Live validation can repeat a message on every keystroke: do not stack copies
+  for (const shown of container.querySelectorAll('.toast-message')) {
+    if (shown.textContent === message) shown.closest('.toast').remove();
+  }
+
   const toast = document.createElement('div');
   toast.className = 'toast';
 
@@ -2772,8 +2777,8 @@ function setupSplitter() {
 
   const setPosition = (pct) => {
     const clamped = Math.min(max, Math.max(min, pct));
-    container.style.setProperty('--split-left', `${clamped}%`);
-    container.style.setProperty('--split-right', `${100 - clamped}%`);
+    container.style.setProperty('--split-left', `${clamped}fr`);
+    container.style.setProperty('--split-right', `${100 - clamped}fr`);
     splitter.setAttribute('aria-valuenow', clamped.toFixed(0));
   };
 
@@ -2941,10 +2946,11 @@ function updateSvgDisplay() {
  * Update size metrics display
  */
 function updateSizeMetrics() {
-  const beautifulLabel = document.querySelector('label[for="mode-beautiful"]');
-  const optimizedLabel = document.querySelector('label[for="mode-optimized"]');
+  // Only change the hints: the labels also contain the radio buttons
+  const beautifulHint = document.getElementById('size-beautiful');
+  const optimizedHint = document.getElementById('size-optimized');
   
-  if (!beautifulLabel || !optimizedLabel) return;
+  if (!beautifulHint || !optimizedHint) return;
   
   const beautifiedSize = STATE.beautifiedSvg.length;
   const optimizedSize = STATE.optimizedSvg.length;
@@ -2959,13 +2965,11 @@ function updateSizeMetrics() {
   };
   
   // Beautiful: size only
-  beautifulLabel.innerHTML = `Beautiful <span class="size-hint">• ${formatSize(beautifiedSize)}</span>`;
+  beautifulHint.textContent = `• ${formatSize(beautifiedSize)}`;
   
   // Optimized: size plus delta vs Beautiful
   const pct = formatPercentVsBeautified(beautifiedSize, optimizedSize);
-  optimizedLabel.innerHTML = pct
-    ? `Optimized <span class="size-hint">• ${formatSize(optimizedSize)} (${pct})</span>`
-    : `Optimized <span class="size-hint">• ${formatSize(optimizedSize)}</span>`;
+  optimizedHint.textContent = `• ${formatSize(optimizedSize)}${pct ? ` (${pct})` : ''}`;
 }
 
 /**

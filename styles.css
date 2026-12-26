@@ -16,6 +16,8 @@
   --color-error: #cb2431;
   --color-info: #1f6feb;
   --color-focus: #0066cc;
+  --color-on-primary: #ffffff;       /* text on buttons */
+  --color-control-border: #767676;   /* 3:1, for the edges of form controls */
   --color-muted: #595959;
   --color-accent: #5a4fcf;
   --color-accent-bg: #eeeaf8;
@@ -36,22 +38,29 @@
   --contrast-ratio: 7:1;
   --focus-ring-width: 3px;
   --focus-ring-color: var(--color-focus);
+
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --color-bg: #1a1a1a;
     --color-text: #ffffff;
     --color-border: #333333;
     --color-primary: #4da6ff;
     --color-primary-hover: #66b3ff;
     --color-success: #34d399;
-    --color-error: #f85149;
+    --color-error: #ff7b72;
     --color-muted: #aaaaaa;
     --color-accent: #a89ef5;
     --color-accent-bg: #1e1a2e;
     --color-accent-border: #6b63c4;
     --color-surface: #2a2a2a;
+    --color-info: #79b8ff;
+    --color-focus: #4da6ff;
+    --color-on-primary: #1a1a1a;
+    --color-control-border: #8c8c8c;
+    color-scheme: dark;
   }
 }
 
@@ -62,12 +71,17 @@ html[data-theme="dark"] {
   --color-primary: #4da6ff;
   --color-primary-hover: #66b3ff;
   --color-success: #34d399;
-  --color-error: #f85149;
+  --color-error: #ff7b72;
   --color-muted: #aaaaaa;
   --color-accent: #a89ef5;
   --color-accent-bg: #1e1a2e;
   --color-accent-border: #6b63c4;
   --color-surface: #2a2a2a;
+  --color-info: #79b8ff;
+  --color-focus: #4da6ff;
+  --color-on-primary: #1a1a1a;
+  --color-control-border: #8c8c8c;
+  color-scheme: dark;
 }
 
 * {
@@ -89,13 +103,23 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+a {
+  color: var(--color-primary);
+}
+
+/* An outline, unlike a box shadow, is also visible in forced colours */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
 /* Skip to main content link */
 .skip-link {
   position: absolute;
   top: -40px;
   left: 0;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-on-primary);
   padding: var(--space-sm) var(--space-md);
   text-decoration: none;
   z-index: 100;
@@ -156,16 +180,16 @@ h1 {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text);
-  opacity: 0.8;
+  color: var(--color-muted);
 }
 
 /* Theme toggle button */
 #theme-toggle-btn {
   min-width: 64px;
   padding: var(--space-sm) var(--space-md);
-  background: var(--color-border);
+  background: var(--color-surface);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
 }
 
 #theme-toggle-btn[aria-pressed="true"] {
@@ -180,18 +204,11 @@ input {
   font-family: var(--font-family);
   font-size: var(--font-size-base);
   padding: var(--space-md);
-  border: 2px solid var(--color-border);
+  border: 2px solid var(--color-control-border);
   border-radius: 4px;
   background-color: var(--color-bg);
   color: var(--color-text);
   transition: border-color 0.2s;
-}
-
-textarea:focus,
-input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 var(--focus-ring-width) rgba(0, 102, 204, 0.2);
 }
 
 textarea {
@@ -215,18 +232,13 @@ button {
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, transform 0.2s;
   background-color: var(--color-primary);
-  color: white;
+  color: var(--color-on-primary);
 }
 
 button:hover {
   background-color: var(--color-primary-hover);
-}
-
-button:focus {
-  outline: none;
-  box-shadow: 0 0 0 var(--focus-ring-width) rgba(0, 102, 204, 0.4);
 }
 
 button:active {
@@ -262,10 +274,10 @@ button:disabled {
 
 /* Code split layout */
 .code-split {
-  --split-left: 50%;
-  --split-right: 50%;
+  --split-left: 50fr;
+  --split-right: 50fr;
   display: grid;
-  grid-template-columns: var(--split-left) 12px var(--split-right);
+  grid-template-columns: minmax(0, var(--split-left)) 12px minmax(0, var(--split-right));
   gap: var(--space-md);
   align-items: stretch;
   margin-bottom: var(--space-xl);
@@ -283,6 +295,7 @@ button:disabled {
 
 .pane-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-sm);
@@ -312,7 +325,7 @@ button:disabled {
 
 .mode-toggle label .size-hint {
   font-size: 11px;
-  opacity: 0.7;
+  color: var(--color-muted);
   margin-left: 4px;
   font-weight: normal;
 }
@@ -330,7 +343,7 @@ button:disabled {
 .help-text {
   margin: 0;
   font-size: var(--font-size-sm);
-  opacity: 0.8;
+  color: var(--color-muted);
 }
 
 .code-shell {
@@ -367,8 +380,8 @@ button:disabled {
   padding: var(--space-sm);
   background: transparent;
   color: transparent;
-  caret-color: var(--color-text);
-  border: 1px solid var(--color-border);
+  caret-color: #ffffff; /* the code background is dark in both themes */
+  border: 1px solid var(--color-control-border);
   border-radius: 4px;
   font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
   font-size: 14px;
@@ -376,17 +389,12 @@ button:disabled {
   resize: vertical;
 }
 
-#svg-code:focus {
-  outline: none;
-  box-shadow: 0 0 0 var(--focus-ring-width) rgba(0, 102, 204, 0.3);
-}
-
 .hl-tag { color: #88c0d0; }
 .hl-attr { color: #d8dee9; }
 .hl-aria { color: #a3be8c; font-weight: 600; }
 .hl-style { color: #ebcb8b; }
 .hl-text { color: #eceff4; }
-.hl-comment { color: #616e88; font-style: italic; }
+.hl-comment { color: #9aa5bd; font-style: italic; }
 
 .toggle-inline {
   display: flex;
@@ -397,14 +405,12 @@ button:disabled {
 .splitter {
   width: 12px;
   cursor: col-resize;
-  background: linear-gradient(90deg, transparent 0%, var(--color-border) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--color-control-border) 50%, transparent 100%);
   border-radius: 6px;
 }
 
 .splitter:focus,
 .splitter:hover {
-  outline: none;
-  box-shadow: 0 0 0 var(--focus-ring-width) rgba(0, 102, 204, 0.2);
   background: linear-gradient(90deg, transparent 0%, var(--color-primary) 50%, transparent 100%);
 }
 
@@ -416,7 +422,7 @@ button:disabled {
 
 @media (max-width: 900px) {
   .code-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .splitter {
     display: none;
@@ -424,6 +430,12 @@ button:disabled {
 }
 
 @media (max-width: 720px) {
+  .pane-header,
+  .svg-controls,
+  .mode-toggle,
+  .button-row {
+    flex-wrap: wrap;
+  }
   .header-row {
     flex-direction: column;
     align-items: flex-start;
@@ -449,13 +461,13 @@ button:disabled {
 /* Split preview (light/dark) */
 .preview-split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-md);
 }
 
 @media (max-width: 1400px) {
   .preview-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -480,25 +492,15 @@ button:disabled {
   color: #ffffff;
 }
 
-/*
- * CSS fallback for SVG elements inside the dark preview pane.
- * The primary fix renders Mermaid with its built-in dark theme; these rules
- * act as a safety net for any SVG elements that still use black defaults
- * (e.g. unthemed text nodes, connector strokes, arrowhead markers).
- *
- * Note: CSS `fill` / `stroke` only override SVG *presentation attributes*
- * when those attributes are absent.  Mermaid's dark theme already sets the
- * correct colours on most elements, so these rules fire only as a backstop.
- */
-.preview-pane[id="preview-dark"] svg.dark-mode text:not([fill]) {
-  fill: #e8e8e8;
-}
+/* These panes keep their background in both themes */
+#preview-light .preview-placeholder { color: #595959; }
+#preview-dark .preview-placeholder { color: #aaaaaa; }
 
-/* Make sure connector lines and dashed guides are visible on dark backgrounds */
-.preview-pane[id="preview-dark"] svg.dark-mode line:not([stroke]),
-.preview-pane[id="preview-dark"] svg.dark-mode path:not([stroke]) {
-  stroke: #cccccc;
-}
+/*
+ * The dark diagram is rendered with Mermaid's dark theme and the colours in
+ * mermaid-theme.js. Do not set text or line colours for the whole SVG here: such
+ * a rule overrides the theme, for example light text on light branch labels.
+ */
 
 /* Arrowhead markers that use context-fill / context-stroke inherit correctly
    from the path that references them, so no extra rule is needed there.
@@ -506,6 +508,10 @@ button:disabled {
 .preview-pane[id="preview-dark"] svg.dark-mode marker path[fill="#000000"],
 .preview-pane[id="preview-dark"] svg.dark-mode marker path[fill="black"] {
   fill: #cccccc;
+}
+
+.preview-pane[id="preview-dark"] svg.dark-mode marker [stroke="black"] {
+  stroke: #cccccc;
 }
 
 .preview-pane svg {
@@ -517,14 +523,14 @@ button:disabled {
 
 .preview-pane:empty::before {
   content: 'Render a diagram to see preview';
-  opacity: 0.5;
+  color: var(--color-muted);
   font-size: var(--font-size-sm);
 }
 
 .preview-label {
   margin: 0 0 0.5rem 0;
   font-size: 14px;
-  opacity: 0.8;
+  color: var(--color-muted);
 }
 
 /* Editor inline error display */
@@ -549,7 +555,7 @@ footer {
   padding: var(--space-lg) 0;
   margin-top: var(--space-xl);
   font-size: var(--font-size-sm);
-  opacity: 0.8;
+  color: var(--color-muted);
 }
 
 /* Accessibility utilities */
@@ -568,7 +574,7 @@ footer {
 .render-help {
   margin-top: 0.5rem;
   border: 1px solid var(--color-border);
-  background: var(--color-bg-muted, #f8f8f8);
+  background: var(--color-surface);
   border-radius: 4px;
   padding: 0.5rem 0.75rem;
   font-size: 0.95rem;
@@ -730,6 +736,29 @@ footer {
 #modal-message.error {
   color: var(--color-error);
   font-weight: 600;
+}
+
+/* Forced colours (Windows High Contrast) */
+@media (forced-colors: active) {
+  /* The editor's text becomes visible, so do not also show the highlighted copy */
+  #svg-code-highlight {
+    display: none;
+  }
+
+  #svg-code {
+    color: FieldText;
+    background: Field;
+    caret-color: auto;
+  }
+
+  .splitter {
+    background: CanvasText;
+  }
+
+  /* The panes show how a diagram looks in each theme */
+  .preview-pane {
+    forced-color-adjust: none;
+  }
 }
 
 /* Print styles */
