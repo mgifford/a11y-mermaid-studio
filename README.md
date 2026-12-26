@@ -143,6 +143,7 @@ npm test                  # Run all tests
 npm run test:regression   # Regression tests
 npm run test:features     # Feature integration tests
 npm run test:accessibility # Accessibility validation
+npm run test:browser      # Contrast, axe, focus and reflow in Chromium
 npm run qa                # Full QA suite (tests + axe + pa11y)
 ```
 

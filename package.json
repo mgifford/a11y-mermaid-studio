@@ -11,6 +11,7 @@
     "test:accessibility": "vitest run tests/accessibility.test.js",
     "test:contrast": "vitest run tests/contrast.test.js",
     "test:ui": "vitest run tests/ui.test.js",
+    "test:browser": "playwright test",
     "serve": "python3 -m http.server 8008",
     "axe": "axe http://localhost:8008 --output violations",
     "pa11y": "pa11y http://localhost:8008",
@@ -28,6 +29,7 @@
   "license": "AGPL-3.0-or-later",
   "devDependencies": {
     "@axe-core/cli": "^4.8.0",
+    "@playwright/test": "1.63.0",
     "acorn": "^8.15.0",
     "axe-core": "^4.11.3",
     "jsdom": "^23.0.0",
