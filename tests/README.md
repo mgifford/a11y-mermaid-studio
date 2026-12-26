@@ -2,6 +2,13 @@
 
 ## Test Files
 
+### `browser/` (Playwright)
+Opens the app in Chromium, with the version of Mermaid that `app.js` uses. `npm test` does not include these; run them with `npm run test:browser`. The first time, install a browser with `npx playwright install chromium`.
+- `diagrams.browser.js`: text and connecting line contrast of every example in `examples/manifest.json`, in both previews
+- `page.browser.js`: axe-core in both themes, visible focus, reflow, SVG format buttons and forced colours
+
+Not checked: Sa11y and the SVG formatters, which are blocked, other browsers, and screen readers. The checks do not establish WCAG conformance.
+
 ### `regression.test.js` (6 tests)
 Prevents specific bugs that previously broke the application:
 - Application initialization

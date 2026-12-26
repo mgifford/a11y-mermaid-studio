@@ -149,6 +149,7 @@ npm run test:regression    # Regression tests for known bugs
 npm run test:features      # Feature integration tests
 npm run test:accessibility # Semantic output and ARIA compliance validation
 npm run test:ui            # DOM structure and component validation
+npm run test:browser       # Contrast, axe, focus and reflow in Chromium
 npm run axe                # WCAG 2.2 Level AA automated checks (requires local server)
 npm run pa11y              # Additional accessibility validation
 npm run qa                 # Full QA suite: tests + axe + pa11y
@@ -164,6 +165,9 @@ npm run qa                 # Full QA suite: tests + axe + pa11y
 | `role="list"` / `role="listitem"` on flowcharts | Vitest | Flowchart type |
 | Contrast ratio (WCAG AA) | `npm run axe` | Application UI |
 | Keyboard navigation | `npm run pa11y` | Application UI |
+| axe rules in light, dark and switched themes | `npm run test:browser` | Application UI, with a diagram and with an error |
+| Text (4.5:1) and connecting line (3:1) contrast | `npm run test:browser` | Every example, in both previews |
+| Visible focus and reflow at 320px | `npm run test:browser` | Application UI |
 | Required annotation enforcement | Vitest (regression suite) | Export workflow |
 | SVG namespace preservation | Vitest | All rendered diagrams |
 

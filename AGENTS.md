@@ -260,6 +260,7 @@ npm test  # Must pass 100%
 - `npm run test:regression` — Quick smoke test for known issues
 - `npm run test:features` — Validates feature integrations
 - `npm run test:accessibility` — Validates semantic output
+- `npm run test:browser` — Contrast, axe, focus and reflow in Chromium, for changes to colours, layout or rendering
 - `npm run axe` — WCAG 2.2 Level AA automated accessibility testing
 - `npm run pa11y` — Additional accessibility validation
 - `npm run qa` — Full suite: tests + linting + accessibility

@@ -32,6 +32,25 @@ jobs:
       - name: Check syntax
         run: node tests/check-syntax.js 2>/dev/null || echo "Syntax check not yet implemented"
 
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      # Uses the Chrome that is already on the runner
+      - name: Run browser accessibility checks
+        run: npm run test:browser
+
 # Note:
 # This workflow is OPTIONAL and provided for maintainers.
 # The site runs entirely in the browser with no build step required.
