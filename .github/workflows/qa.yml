@@ -22,8 +22,9 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       
+      # The tests do not use the browsers that pa11y and axe-core download when installed
       - name: Install dependencies
-        run: npm install
+        run: npm install --ignore-scripts
       
       - name: Run tests
         run: npm test
