@@ -6,13 +6,13 @@ A11y Mermaid Studio now includes **optional AI-enhanced narrative generation** u
 
 ### Browser Support
 
-| Browser | Support | OS Requirements | Model |
-|---------|---------|-----------------|-------|
-| **Chrome** | 128+ | Windows 11 24H2+, macOS 15.1+, Linux pending | Gemini Nano |
-| **Edge** | 133+ | Windows 11 24H2+, macOS 15.1+, Linux pending | Gemini Nano |
-| **Others** | ❌ Not available | N/A | N/A |
+| Browser | Support | Model |
+|---------|---------|-------|
+| **Chrome** | 148+ on desktop, no flag needed | Gemini Nano |
+| **Edge** | [Preview](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/prompt-api) | Microsoft's own model |
+| **Others** | Not available | N/A |
 
-**Requirement**: Must enable feature flag at `chrome://flags/#prompt-api-for-ai`
+See the [README](./README.md#setting-up-local-ai) for the hardware requirements.
 
 **To explore available features**, open the browser console and run:
 ```javascript
@@ -35,12 +35,10 @@ The AI enhancement:
 
 ### Detection & Opt-In
 
-When you first load the application:
-
-1. **Availability Check**: The app checks if `window.ai.languageModel` is available
-2. **One-Time Prompt**: If available, a friendly prompt appears: "Try Local AI Browser Enhancement?"
-3. **User Choice**: Enable or decline—this preference is saved in browser storage
-4. **Never Asks Again**: The choice is remembered permanently (can be changed in settings)
+1. **Availability Check**: The app asks the browser with `LanguageModel.availability()`. This never downloads anything
+2. **User Choice**: AI is off until the user turns on "Enhance with AI" next to the narrative. If this will download a model, a note there says so first
+3. **Download**: Turning AI on downloads the model if needed and shows the progress. Turning it off again cancels the download
+4. **Remembered**: The choice is saved in browser storage. If the browser has removed the model since, AI is off until the user turns it on again
 
 ### AI Enhancement Process
 
@@ -76,26 +74,12 @@ This makes AI improvements more accurate and grounded in actual diagram visuals.
 
 ## User Interface
 
-### Initial Opt-In Prompt
+### AI Settings
 
-```
-┌─────────────────────────────────────────────────┐
-│ 🤖 Try Local AI Browser Enhancement?           │
-│                                                  │
-│ Your browser has built-in AI that can help     │
-│ improve diagram narratives. The AI runs         │
-│ locally—no data is sent to external servers.   │
-│                                                  │
-│ [Enable AI Enhancement]  [Not Now]             │
-└─────────────────────────────────────────────────┘
-```
-
-### AI Settings Modal
-
-Access via the "⚙️ AI Settings" button (visible only when AI is available):
+The settings are next to the "Diagram Narrative" heading. If the browser or device does not support local AI, the setting is disabled and marked "Unavailable".
 
 - **Enable/Disable Toggle**: Turn AI enhancement on/off
-- **Audience Selector**: Choose narrative style:
+- **Audience Selector** (shown when AI is on): Choose narrative style:
   - **General** (mixed backgrounds)
   - **Technical** (developers & engineers)
   - **Non-Technical** (business & stakeholders)
@@ -129,11 +113,9 @@ Access via the "⚙️ AI Settings" button (visible only when AI is available):
 
 ### Browser API Requirements
 
-**Chrome/Edge AI API (Gemini Nano)**:
-- Chrome 128+, Edge 133+ with AI features enabled
-- Check availability: `window.ai?.languageModel?.capabilities()`
-- Capabilities statuses: `'readily'`, `'after-download'`, `'no'`
-- Model size: ~2.5 GB (downloaded once, cached locally)
+**Prompt API**:
+- Uses the `LanguageModel` global, which replaced `window.ai.languageModel`. The code is in `browser-ai.js`
+- `LanguageModel.availability()` returns `'unavailable'`, `'downloadable'`, `'downloading'` or `'available'`
 
 **To explore what your browser supports:**
 ```javascript
@@ -143,17 +125,16 @@ getBrowserAIDiagnostics()
 
 This displays:
 - Browser version and AI API availability
-- Operating system and requirements
+- Operating system
 - Current AI settings (enabled/disabled, audience)
-- Support matrix for different browsers
-- Model storage and processing details
+- The state of the model
 
 ### State Management
 
 ```javascript
 STATE = {
   aiAvailable: false,      // Detected at startup
-  aiSession: null,         // Created on first use
+  aiModelState: 'unsupported', // Or a LanguageModel.availability() value
   aiEnabled: null,         // null = not asked, true/false = user choice
   aiAudience: 'general'    // Target audience setting
 }
@@ -176,7 +157,7 @@ The AI receives:
 
 **Response Format**:
 - If accurate: Exactly `"Narrative is accurate."`
-- If improvements: Plain HTML using `<p>`, `<strong>`, `<em>`, `<ul>`, `<ol>`, `<li>` tags
+- If improvements: Plain HTML using `<p>`, `<strong>`, `<em>`, `<ul>`, `<ol>`, `<li>` tags. `sanitizeNarrativeHtml()` removes everything else before display
 
 **SVG Context Example**:
 ```
@@ -196,7 +177,7 @@ generateDiagramNarrative(source, metadata)
   └─> if (aiEnabled)
       ├─> extractSVGContext() // Get visual structure
       ├─> enhanceNarrativeWithAI()
-      │   ├─> Create AI session (if needed)
+      │   ├─> Create an AI session for this diagram
       │   ├─> Build prompt with SVG context
       │   ├─> Send prompt to Gemini Nano
       │   ├─> Parse response
@@ -232,26 +213,17 @@ This ensures the AI makes improvements grounded in actual visual elements, not j
 | **Students** | Learning context—adds educational framing |
 | **Executives** | Decision-makers—focuses on high-level insights |
 
-### AI Model Parameters
-
-```javascript
-{
-  temperature: 0.7,  // Balanced creativity/consistency
-  topK: 3           // Limited response variety
-}
-```
-
 ## Graceful Degradation
 
 The feature degrades gracefully across browsers:
 
 | Browser | Behavior |
 |---------|----------|
-| **Chrome 128+ with AI** | Full AI enhancement available |
-| **Chrome without AI** | No prompt shown, standard narratives work |
-| **Other browsers** | No prompt shown, standard narratives work |
+| **Chrome 148+ with AI** | Full AI enhancement available |
+| **Chrome without AI** | Setting is disabled, standard narratives work |
+| **Other browsers** | Setting is disabled, standard narratives work |
 | **Network offline** | AI works (local model) |
-| **AI model downloading** | Prompt shown, works after download |
+| **AI model not downloaded** | Setting offers the download, works after it |
 
 ## User Benefits
 
@@ -296,7 +268,7 @@ try {
 ```
 
 ### Performance
-- AI session created once, reused
+- A new session for each diagram, so earlier diagrams do not affect the result
 - Baseline narrative shows immediately
 - AI runs asynchronously
 - No blocking of UI
@@ -319,38 +291,26 @@ try {
 
 ### Manual Testing
 
-**Test in Chrome 128+**:
+**Test in Chrome 148+**:
 1. Open DevTools → Application → Storage
 2. Clear `localStorage`
-3. Reload page
-4. Render a diagram
-5. Verify prompt appears
-6. Test both "Enable" and "Not Now"
-7. Verify choice persists across reloads
-
-**Test Audience Settings**:
-1. Click "⚙️ AI Settings"
-2. Change audience selector
-3. Save settings
-4. Render diagram
-5. Verify narrative adapts to audience
+3. Reload page and render a diagram
+4. Verify that "Enhance with AI" is off, and that a note mentions the download if the model is missing
+5. Turn it on, and verify the progress and the AI narrative
+6. Change the audience, and verify that the narrative adapts
+7. Reload, and verify that the choice persists
 
 ### Automated Testing
 
-Currently not automated (requires Chrome AI API mock). Tests verify:
-- ✅ Core narratives work without AI
-- ✅ Preference storage/retrieval
-- ✅ UI elements exist
-- ✅ Async narrative generation
+`tests/browser-ai.test.js` tests detection, session creation and sanitising against a mock of the Prompt API. The quality of the model's output is not tested.
 
 ## Browser Compatibility
 
-| Feature | Chrome 128+ | Chrome <128 | Firefox | Safari |
+| Feature | Chrome 148+ | Chrome <148 | Firefox | Safari |
 |---------|-------------|-------------|---------|--------|
 | Standard Narratives | ✅ | ✅ | ✅ | ✅ |
 | AI Detection | ✅ | ❌ | ❌ | ❌ |
 | AI Enhancement | ✅ | ❌ | ❌ | ❌ |
-| Opt-In Prompt | ✅ | ❌ | ❌ | ❌ |
 | Settings UI | ✅ | ❌ | ❌ | ❌ |
 
 ## References
@@ -361,8 +321,9 @@ Currently not automated (requires Chrome AI API mock). Tests verify:
 - [Language Model API](https://github.com/explainers-by-googlers/prompt-api)
 
 ### Implementation Files
-- `app.js` — Core AI logic
-- `index.html` — Settings modal UI
+- `browser-ai.js` — Detection, sessions and sanitising
+- `app.js` — Prompt and settings
+- `index.html` — Settings UI
 - `STATE` — AI state management
 
 ---
