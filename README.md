@@ -72,7 +72,7 @@ The tool automatically generates accessible prose narratives for diagram types:
 
 ### AI-Enhanced Narratives (Optional) 🤖
 
-If you're using **Chrome 128+**, the app can optionally use Chrome's built-in AI (Gemini Nano) to:
+In **Chrome 148+** on desktop, the app can optionally use Chrome's built-in AI (Gemini Nano) to:
 - Review narrative accuracy
 - Improve clarity for your target audience
 - Adapt technical detail level
@@ -80,66 +80,25 @@ If you're using **Chrome 128+**, the app can optionally use Chrome's built-in AI
 
 See [AI_ENHANCED_NARRATIVES.md](./AI_ENHANCED_NARRATIVES.md) for complete details.
 
-#### Setting Up Local AI in Chrome/Edge
+#### Setting Up Local AI
 
-**Prerequisites:**
-- Chrome 128+ or Edge 133+ (Canary recommended for latest features)
-- Operating System:
-  - **macOS**: 15.1+ (Sequoia) required
-  - **Windows**: 11 (24H2+) required
-  - **Linux**: Support pending
-- Signed into Chrome/Edge with a Google/Microsoft account
-- ~2.5 GB free disk space for model download
-- Primary language set to English (US) in browser settings
+No browser flag is needed. Turn on **Enhance with AI** next to the diagram narrative. If the browser does not have its AI model yet, this downloads it, and the page shows the progress. Chrome removes a model that has not been used for 45 days; turn the setting on again to download it again.
 
-**Setup Steps:**
+Chrome [requires](https://developer.chrome.com/docs/ai/get-started#requirements):
+- Chrome 148 or later on Windows 10 or 11, macOS 13 or later, Linux, or ChromeOS on a Chromebook Plus
+- At least 22 GB of free disk space
+- A GPU with more than 4 GB of memory, or 16 GB of RAM and 4 CPU cores
 
-1. **Enable Required Flags**
-   - Navigate to `chrome://flags` (or `edge://flags`)
-   - Search for **"Prompt API for Gemini Nano"** (Chrome) or **"Prompt API for Phi mini"** (Edge)
-   - Set to **"Enabled"**
-   - Search for **"Optimization Guide On Device Model"**
-   - Set to **"Enabled BypassPerfRequirement"** (important: not just "Enabled")
-   - Click **"Relaunch"** at the bottom (closing the window is not sufficient)
+Edge offers the same Prompt API with its own model as a [preview](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/prompt-api).
 
-2. **Verify Model Download**
-   - Navigate to `chrome://components` (or `edge://components`)
-   - Look for **"Optimization Guide On Device Model"** in the list
-   - If missing: Feature may not be available in your build/region (see Limitations below)
-   - If present but version is `0.0.0.0`: Click **"Check for update"**
-   - Wait for download to complete (check periodically until version shows a real number)
+The app asks the browser for a model that supports English.
 
-3. **Verify in Application**
-   - Open the a11y-mermaid-studio in your browser
-   - Open DevTools → Console
-   - Run: `await checkBrowserAIStatus()`
-   - Should report "✅ window.ai object found" and "✅ Model READY TO USE"
+**If the setting says "Unavailable"**, open the browser console and run:
+- `checkBrowserAIStatus()`: says whether the browser and device support local AI
+- `A11yMermaidAI.getAvailability()`: shows what the app detected
+- `A11yMermaidAI.getUsage()`: shows AI usage in this visit
 
-**Diagnostic Commands:**
-
-If the inline "Enhance with AI" controls do not appear:
-1. `checkBrowserAIStatus()` — Full diagnostic report of browser AI readiness
-2. `A11yMermaidAI.getAvailability()` — Check current detection state
-3. `A11yMermaidAI.getUsage()` — View AI usage statistics
-4. `A11yMermaidAI.enable()` / `A11yMermaidAI.disable()` — Toggle feature manually
-
-**Known Limitations:**
-
-- **Regional Restrictions**: Feature may not be available in all countries/regions
-- **Build Variants**: Enterprise/Education Chrome builds may have AI features disabled
-- **Managed Profiles**: Corporate/organization policies may block AI features
-- **Account Requirements**: Must be signed in with primary Google/Microsoft account
-- **Language Restriction**: Currently English (US) only
-- **Missing Component**: If "Optimization Guide On Device Model" is completely absent from `chrome://components`, the feature is not available in your Chrome build
-
-**Troubleshooting:**
-
-If `window.ai` remains undefined after following all steps:
-1. Check `chrome://settings/languages` — Ensure English (US) is primary language
-2. Try enabling debug pages at `chrome://chrome-urls` to access `chrome://optimization-guide-internals`
-3. Completely quit and restart Chrome (not just close window)
-4. Check disk space — Model download requires ~2.5 GB
-5. Verify you're not on a managed/enterprise profile that blocks experimental features
+In Chrome, `chrome://on-device-internals` shows the state of the model and any errors. Organisations can also block built-in AI by policy.
 
 **Application Works Without AI**: All diagram rendering and accessibility features work perfectly without local AI. AI enhancement is purely optional and additive.
 

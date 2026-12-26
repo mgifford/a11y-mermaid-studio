@@ -256,7 +256,7 @@ AI agents must treat these as authoritative:
 | Screen reader testing limited to NVDA + Firefox; JAWS, VoiceOver not systematically tested | High | Needs volunteers |
 | Cognitive accessibility (reading level, plain language) not formally audited | Medium | Future |
 | Touch/mobile screen reader testing (TalkBack, VoiceOver iOS) not validated | High | Future |
-| AI narrative enhancement (Chrome Gemini Nano) only works in Chrome 128+ with English (US) | Low | By design (optional feature) |
+| AI narrative enhancement (Chrome Gemini Nano) only works in browsers with a built-in model, such as Chrome 148+ on desktop, and in English | Low | By design (optional feature) |
 
 ---
 

@@ -137,7 +137,7 @@
               </label>
             </div>
             <!-- Audience selector (only shown if AI is enabled) -->
-            <select id="ai-audience-inline" style="display: none; font-size: 0.85rem; padding: 0.25rem 0.5rem; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-bg); color: var(--color-text);">
+            <select id="ai-audience-inline" aria-label="Audience for the AI narrative" style="display: none; font-size: 0.85rem; padding: 0.25rem 0.5rem; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-bg); color: var(--color-text);">
               <option value="general">General</option>
               <option value="technical">Technical</option>
               <option value="nontechnical">Non-Technical</option>
@@ -146,6 +146,7 @@
             </select>
           </div>
         </div>
+        <p id="ai-status" role="status"></p>
         <p>A text description of the diagram structure and flow:</p>
         <div id="diagram-narrative" style="background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 4px; padding: 1rem; min-height: 100px; font-size: var(--font-size-base); line-height: 1.6;">
           <p style="color: #666; font-style: italic;">Narrative will appear here after rendering a diagram...</p>

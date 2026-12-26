@@ -16,6 +16,8 @@
  * - Export final accessible SVG
  */
 
+import { createModelSession, getModelState, sanitizeNarrativeHtml } from './browser-ai.js';
+
 // Import xml-formatter for beautification
 let xmlFormatter = null;
 
@@ -72,7 +74,7 @@ const STATE = {
   lastPreviewToastMs: 0,
   // AI enhancement state
   aiAvailable: false,
-  aiSession: null,
+  aiModelState: 'unsupported', // see getModelState() in browser-ai.js
   aiEnabled: null, // null = not asked, true = enabled, false = disabled
   aiAudience: 'general', // 'general', 'technical', 'nontechnical', 'students', 'executives'
   aiUsageCount: 0,
@@ -93,15 +95,18 @@ async function initializeApp() {
     await Promise.all([
       loadMermaid(),
       loadXmlFormatter(),
-      loadSVGO()
+      loadSVGO(),
+      // The first answer can take a second, so do not make the page wait for it separately
+      checkBrowserAIAvailability()
     ]);
     console.log('[Init] Libraries loaded successfully');
 
-    // Check for browser AI availability
-    await checkBrowserAIAvailability();
-    
     // Load AI preferences from localStorage
     loadAIPreferences();
+    if (STATE.aiModelState !== 'available') {
+      // Chrome removes models that go unused. Downloading one again is the user's choice.
+      STATE.aiEnabled = false;
+    }
 
     // Seed empty highlight layer
     renderSvgHighlight('');
@@ -865,39 +870,57 @@ function applyMindmapSemantics(svg) {
 }
 
 /**
- * Check if browser AI is available (Chrome's Gemini Nano)
- * Sets STATE.aiAvailable based on detection
+ * Check if the browser has a built-in language model that this device can run.
+ * This never starts a download.
  */
 async function checkBrowserAIAvailability() {
+  STATE.aiModelState = await getModelState();
+  STATE.aiAvailable = !['unsupported', 'unavailable'].includes(STATE.aiModelState);
+  console.log('[AI] Model state:', STATE.aiModelState);
+}
+
+/**
+ * Show a message about local AI next to its controls. It is a live region.
+ */
+function setAIStatus(message) {
+  const status = document.getElementById('ai-status');
+  if (status && status.textContent !== message) status.textContent = message;
+}
+
+let aiDownload = null; // AbortController while the model is being downloaded
+
+/**
+ * Download the model after the user turned AI on.
+ * @returns {Promise<boolean>} whether the model is ready to use
+ */
+async function downloadAIModel() {
+  const download = new AbortController();
+  aiDownload = download;
+  setAIStatus('Downloading the AI model. You can keep working.');
   try {
-    // Check for Chrome/Edge AI API (window.ai)
-    // Supported in: Chrome 128+, Edge 133+ (Chromium-based)
-    // Requires: OS support (Windows 11 24H2+, macOS 15.1+, Linux pending)
-    // User action: Must enable chrome://flags/#prompt-api-for-ai
-    if ('ai' in window && 'languageModel' in window.ai) {
-      console.log('[AI] Browser AI API detected (Chrome 128+/Edge 133+)');
-      
-      // Check if model is available
-      const capabilities = await window.ai.languageModel.capabilities();
-      console.log('[AI] Model capabilities:', capabilities);
-      
-      if (capabilities.available === 'readily') {
-        STATE.aiAvailable = true;
-        console.log('[AI] Model readily available');
-      } else if (capabilities.available === 'after-download') {
-        STATE.aiAvailable = true;
-        console.log('[AI] Model available after download (~2.5GB)');
-      } else {
-        STATE.aiAvailable = false;
-        console.log('[AI] Model not available:', capabilities.available);
-      }
-    } else {
-      STATE.aiAvailable = false;
-      console.log('[AI] Browser AI API not found. Check: Chrome 128+/Edge 133+ with feature enabled');
-    }
+    const session = await createModelSession({
+      signal: download.signal,
+      // Steps of 25%, so that screen readers are not interrupted constantly
+      onProgress: percent => {
+        const step = Math.floor(percent / 25) * 25;
+        if (step > 0 && step < 100 && !download.signal.aborted) {
+          setAIStatus(`Downloading the AI model: ${step}%.`);
+        }
+      },
+    });
+    session.destroy();
+    if (download.signal.aborted) return false;
+    STATE.aiModelState = 'available';
+    setAIStatus('The AI model is ready.');
+    return true;
   } catch (error) {
-    STATE.aiAvailable = false;
-    console.log('[AI] Error checking AI availability:', error);
+    if (!download.signal.aborted) {
+      console.error('[AI] Error downloading the model:', error);
+      setAIStatus('The browser could not download the AI model. Diagrams work as usual without it.');
+    }
+    return false;
+  } finally {
+    if (aiDownload === download) aiDownload = null;
   }
 }
 
@@ -1008,19 +1031,14 @@ function extractSVGContext() {
  * Includes visual context from the generated SVG for better analysis
  */
 async function enhanceNarrativeWithAI(mermaidSource, currentNarrative, metadata) {
-  if (!STATE.aiAvailable || !STATE.aiEnabled) {
+  if (STATE.aiModelState !== 'available' || !STATE.aiEnabled) {
     return null;
   }
   
+  let session;
   try {
-    // Create AI session if needed
-    if (!STATE.aiSession) {
-      console.log('[AI] Creating language model session...');
-      STATE.aiSession = await window.ai.languageModel.create({
-        temperature: 0.7,
-        topK: 3,
-      });
-    }
+    // A session remembers its prompts, so use a new one for each diagram
+    session = await createModelSession();
     
     const diagramType = detectDiagramType(mermaidSource) || 'unknown';
     const audienceDesc = getAudienceDescription();
@@ -1059,7 +1077,7 @@ If there are improvements to suggest, provide a revised narrative that:
 Respond with ONLY the revised narrative or "Narrative is accurate." Do not include explanations.`;
 
     console.log('[AI] Sending prompt to language model (with SVG context)...');
-    const response = await STATE.aiSession.prompt(prompt);
+    const response = await session.prompt(prompt);
     console.log('[AI] Received response, length:', response.length);
     const trimmedResponse = response.trim();
 
@@ -1075,7 +1093,10 @@ Respond with ONLY the revised narrative or "Narrative is accurate." Do not inclu
     STATE.aiLastOutcome = 'error';
     STATE.aiLastResponsePreview = '';
     STATE.aiLastResponseLength = 0;
+    setAIStatus('AI could not review this narrative. The standard narrative is shown.');
     return null;
+  } finally {
+    session?.destroy();
   }
 }
 
@@ -1098,8 +1119,7 @@ function getBrowserAIDiagnostics() {
     timestamp: new Date().toISOString(),
     browser: {
       userAgent: navigator.userAgent,
-      hasAIAPI: 'ai' in window,
-      hasLanguageModel: 'ai' in window && 'languageModel' in window.ai,
+      hasLanguageModel: 'LanguageModel' in window,
     },
     os: {
       platform: navigator.platform,
@@ -1107,27 +1127,11 @@ function getBrowserAIDiagnostics() {
     },
     ai: {
       available: STATE.aiAvailable,
+      modelState: STATE.aiModelState,
       enabled: STATE.aiEnabled,
       audience: STATE.aiAudience,
     },
-    supportMatrix: {
-      'Chrome 128+': 'Gemini Nano (local)',
-      'Edge 133+': 'Gemini Nano (local)',
-      'Other browsers': 'Not supported (requires Chromium)',
-      'Feature flag': 'chrome://flags/#prompt-api-for-ai',
-    },
-    osRequirements: {
-      'Windows': '11 24H2 or later',
-      'macOS': '15.1 (Sequoia) or later',
-      'Linux': 'Support pending',
-    },
-    modelDetails: {
-      'Gemini Nano size': '~2.5 GB (downloaded once)',
-      'Processing': '100% local, no cloud calls',
-      'Privacy': 'All data stays in browser',
-      'Temperature': 0.7,
-      'TopK': 3,
-    },
+    requirements: 'https://developer.chrome.com/docs/ai/get-started#requirements',
   };
   
   console.log('=== Browser AI Diagnostics ===');
@@ -1153,7 +1157,7 @@ function exposeAIConsoleHelpers() {
     const status = {
       available: STATE.aiAvailable,
       enabled: STATE.aiEnabled,
-      sessionActive: Boolean(STATE.aiSession),
+      modelState: STATE.aiModelState,
       audience: STATE.aiAudience,
     };
     return logConsoleTable('AI Availability', status);
@@ -1206,7 +1210,10 @@ function exposeAIConsoleHelpers() {
  * Analyzes Mermaid source and converts it to prose
  * Optionally enhances with AI if enabled
  */
+let latestNarrativeRequest = 0;
+
 async function generateDiagramNarrative(mermaidSource, metadata) {
+  const request = ++latestNarrativeRequest;
   const narrativeDiv = document.getElementById('diagram-narrative');
   if (!narrativeDiv) return;
   
@@ -1289,7 +1296,8 @@ async function generateDiagramNarrative(mermaidSource, metadata) {
       console.log('[Narrative] Attempting AI enhancement...');
       const aiEnhancement = await enhanceNarrativeWithAI(mermaidSource, structuralNarrative, metadata);
       
-      if (aiEnhancement) {
+      // Skip the response if the diagram or settings changed while the model was working
+      if (aiEnhancement && request === latestNarrativeRequest && STATE.aiEnabled) {
         if (aiEnhancement === 'Narrative is accurate.') {
           // AI approved the narrative
           const approvalHtml = `
@@ -1305,7 +1313,7 @@ async function generateDiagramNarrative(mermaidSource, metadata) {
               <h4 class="ai-enhancement-heading">
                 🤖 AI-Enhanced Narrative
               </h4>
-              ${aiEnhancement}
+              ${sanitizeNarrativeHtml(aiEnhancement)}
             </div>
             <details class="ai-original-details">
               <summary class="ai-original-summary">
@@ -2274,6 +2282,9 @@ function attachEventListeners() {
       // AI Available: Enable controls
       aiEnabledToggle.disabled = false;
       aiEnabledToggle.parentElement.title = "Enable local AI narrative enhancement";
+      if (STATE.aiModelState !== 'available') {
+        setAIStatus('Turning this on downloads an AI model to your device. The browser may need 22 GB of free space.');
+      }
       
       if (STATE.aiEnabled) {
         aiAudienceSelect.style.display = 'block';
@@ -2294,7 +2305,7 @@ function attachEventListeners() {
         label.style.opacity = '0.6';
         label.style.cursor = 'not-allowed';
         // Add detailed tooltip
-        label.title = "Local AI not detected. Requires Chrome 128+ or Edge 133+ with 'Prompt API for AI' flag enabled.";
+        label.title = "Local AI not detected. Requires a desktop browser with a built-in language model, such as Chrome 148 or later.";
         
         const span = label.querySelector('span');
         if (span && !span.textContent.includes('Unavailable')) {
@@ -2305,6 +2316,17 @@ function attachEventListeners() {
 
     // AI Enable/Disable Toggle
     aiEnabledToggle?.addEventListener('change', async () => {
+      aiDownload?.abort();
+      if (aiEnabledToggle.checked && STATE.aiModelState !== 'available') {
+        const ready = await downloadAIModel();
+        if (!ready) {
+          // Leave the checkbox alone if a newer download has started
+          if (!aiDownload) aiEnabledToggle.checked = false;
+          return;
+        }
+      } else {
+        setAIStatus('');
+      }
       STATE.aiEnabled = aiEnabledToggle.checked;
       saveAIPreferences();
       

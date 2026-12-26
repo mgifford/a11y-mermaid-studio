@@ -362,33 +362,3 @@ Review the narrative description for accuracy, clarity, and alignment with the v
     expect(div.textContent).toContain('Safe');
   });
 });
-
-describe('Browser AI Diagnostics', () => {
-  it('should detect browser support matrix', () => {
-    const supportMatrix = {
-      'Chrome 128+': 'Gemini Nano (local)',
-      'Edge 133+': 'Gemini Nano (local)',
-      'Other browsers': 'Not supported (requires Chromium)',
-    };
-    
-    expect(supportMatrix['Chrome 128+']).toBe('Gemini Nano (local)');
-    expect(supportMatrix['Edge 133+']).toBe('Gemini Nano (local)');
-  });
-
-  it('should document OS requirements', () => {
-    const osRequirements = {
-      'Windows': '11 24H2 or later',
-      'macOS': '15.1 (Sequoia) or later',
-      'Linux': 'Support pending',
-    };
-    
-    expect(osRequirements['Windows']).toContain('24H2');
-    expect(osRequirements['macOS']).toContain('15.1');
-  });
-
-  it('should validate feature flag requirement', () => {
-    const requiredFlag = 'chrome://flags/#prompt-api-for-ai';
-    expect(requiredFlag).toContain('chrome://flags/');
-    expect(requiredFlag).toContain('#prompt-api-for-ai');
-  });
-});
