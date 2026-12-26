@@ -183,6 +183,8 @@ If contrast fails, the UI must:
 
 Dark mode is not optional. Contrast must be validated in both light and dark themes.
 
+Diagram colours for both themes are in `mermaid-theme.js`, and page colours are custom properties in `styles.css`. `tests/mermaid-theme.test.js` checks both. Also look at the rendered diagrams, because Mermaid derives some colours from others.
+
 **UI/UX Requirements:**
 - Split-view preview: Show the SVG on light and dark backgrounds simultaneously to test theme-awareness
 - Benchmark-level accessibility: semantic HTML, high-contrast focus rings, and ARIA live regions for status changes

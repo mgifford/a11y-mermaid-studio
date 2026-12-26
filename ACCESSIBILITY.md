@@ -252,6 +252,7 @@ AI agents must treat these as authoritative:
 |-----|----------|--------|
 | Sequence, State, ER, Git Graph, C4 diagrams lack rich narrative generation | Medium | Planned |
 | Generic fallback narrative for 15 diagram types is structural, not semantic | Medium | Planned |
+| Colours that authors set in the Mermaid source (`style`, `classDef`, `rect rgb(…)`) are not corrected for contrast | Medium | Known |
 | Forced-colors (Windows High Contrast) mode not fully validated | Medium | Under investigation |
 | Screen reader testing limited to NVDA + Firefox; JAWS, VoiceOver not systematically tested | High | Needs volunteers |
 | Cognitive accessibility (reading level, plain language) not formally audited | Medium | Future |
